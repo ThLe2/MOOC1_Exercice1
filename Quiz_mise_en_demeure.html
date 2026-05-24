@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — La mise en demeure</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #1a1a1a;
+  }
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+  .header {
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    color: #fff;
+    padding: 28px 32px;
+  }
+  .header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .header p {
+    font-size: 14px;
+    opacity: 0.9;
+  }
+  .chapter-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .body {
+    padding: 32px;
+  }
+
+  /* ÉCRAN IDENTITÉ */
+  .identity-screen {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .identity-screen h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+    color: #1e3c72;
+  }
+  .identity-screen p {
+    color: #555;
+    margin-bottom: 28px;
+    font-size: 14px;
+  }
+  .form-group {
+    margin-bottom: 18px;
+    text-align: left;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 6px;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #d4d9e0;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus {
+    outline: none;
+    border-color: #2a5298;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-start:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(30,60,114,0.4);
+  }
+  .btn-start:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* INFOS STAGIAIRE EN HAUT QUIZ */
+  .stagiaire-bar {
+    background: #f0f4f9;
+    padding: 12px 32px;
+    border-bottom: 1px solid #e0e6ee;
+    font-size: 13px;
+    color: #555;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stagiaire-bar strong { color: #1e3c72; }
+
+  /* PROGRESS */
+  .progress-wrap {
+    margin-bottom: 24px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #e8edf3;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1e3c72, #2a5298);
+    width: 0%;
+    transition: width 0.4s;
+  }
+  .progress-text {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #666;
+    text-align: right;
+  }
+
+  /* QUESTIONS */
+  .question-card {
+    background: #fafbfc;
+    border: 2px solid #e8edf3;
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 18px;
+    transition: border-color 0.2s;
+  }
+  .question-card.locked {
+    opacity: 0.85;
+  }
+  .question-number {
+    display: inline-block;
+    background: #2a5298;
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 28px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-right: 10px;
+  }
+  .question-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    display: inline-block;
+    width: calc(100% - 45px);
+    vertical-align: middle;
+  }
+  .vf-buttons {
+    display: flex;
+    gap: 12px;
+  }
+  .vf-btn {
+    flex: 1;
+    padding: 12px;
+    border: 2px solid #d4d9e0;
+    background: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .vf-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  .vf-btn:disabled {
+    cursor: not-allowed;
+  }
+  .vf-btn.selected.vrai {
+    background: #d4ecd9;
+    border-color: #28a745;
+    color: #155724;
+  }
+  .vf-btn.selected.faux {
+    background: #fde2e2;
+    border-color: #dc3545;
+    color: #721c24;
+  }
+  .vf-btn.correct {
+    background: #28a745;
+    border-color: #28a745;
+    color: #fff;
+  }
+  .vf-btn.wrong {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: #fff;
+  }
+
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok {
+    background: #e8f5ec;
+    border-left: 4px solid #28a745;
+    color: #155724;
+  }
+  .feedback.ko {
+    background: #fdecec;
+    border-left: 4px solid #dc3545;
+    color: #721c24;
+  }
+  .feedback strong { display: block; margin-bottom: 4px; }
+
+  /* BOUTONS BAS */
+  .actions {
+    margin-top: 24px;
+    text-align: center;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff;
+    border: none;
+    padding: 14px 36px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 6px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(30,60,114,0.4);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: #fff;
+    color: #2a5298;
+    border: 2px solid #2a5298;
+    padding: 12px 30px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 6px;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #f0f4f9;
+  }
+  .btn-secondary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    border-color: #aaa;
+    color: #aaa;
+  }
+
+  /* RÉSULTAT */
+  .result-screen {
+    text-align: center;
+    padding: 24px 0;
+  }
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+  .score-circle.excellent { background: linear-gradient(135deg, #28a745, #20c997); }
+  .score-circle.good { background: linear-gradient(135deg, #2a5298, #1e3c72); }
+  .score-circle.average { background: linear-gradient(135deg, #f39c12, #e67e22); }
+  .score-circle.poor { background: linear-gradient(135deg, #dc3545, #c0392b); }
+  .score-circle .score-value {
+    font-size: 32px;
+    font-weight: 800;
+  }
+  .score-circle .score-label {
+    font-size: 12px;
+    opacity: 0.95;
+    margin-top: 2px;
+  }
+  .result-message {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #1e3c72;
+  }
+  .result-detail {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  .pdf-info {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 12px 16px;
+    border-radius: 6px;
+    text-align: left;
+    font-size: 13px;
+    color: #856404;
+    margin: 20px 0;
+  }
+  .pdf-info strong { display: block; margin-bottom: 4px; }
+
+  .note {
+    background: #e7f3ff;
+    border-left: 4px solid #2a5298;
+    padding: 12px 16px;
+    border-radius: 6px;
+    text-align: left;
+    font-size: 13px;
+    color: #1e3c72;
+    margin: 16px 0;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="chapter-tag">Module Recouvrement</div>
+    <h1>Quiz — La mise en demeure</h1>
+    <p>Évaluation Vrai / Faux — 10 questions</p>
+  </div>
+
+  <!-- ÉCRAN 1 : Identité -->
+  <div id="screen-identity" class="body">
+    <div class="identity-screen">
+      <h2>Avant de commencer</h2>
+      <p>Merci de renseigner vos informations pour personnaliser votre attestation.</p>
+      <div class="form-group">
+        <label for="nom">Nom</label>
+        <input type="text" id="nom" placeholder="Votre nom de famille" autocomplete="family-name">
+      </div>
+      <div class="form-group">
+        <label for="prenom">Prénom</label>
+        <input type="text" id="prenom" placeholder="Votre prénom" autocomplete="given-name">
+      </div>
+      <button class="btn-start" id="btn-start" disabled onclick="startQuiz()">Commencer le quiz</button>
+    </div>
+  </div>
+
+  <!-- ÉCRAN 2 : Quiz -->
+  <div id="screen-quiz" style="display:none;">
+    <div class="stagiaire-bar">
+      <span>Stagiaire : <strong id="stagiaire-name"></strong></span>
+      <span id="date-quiz"></span>
+    </div>
+    <div class="body">
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-text" id="progress-text">0 / 10 questions répondues</div>
+      </div>
+      <div id="questions-container"></div>
+      <div class="actions">
+        <button class="btn-primary" id="btn-validate" disabled onclick="validateQuiz()">Valider mes réponses</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉCRAN 3 : Résultat -->
+  <div id="screen-result" style="display:none;">
+    <div class="stagiaire-bar">
+      <span>Stagiaire : <strong id="stagiaire-name-2"></strong></span>
+      <span id="date-quiz-2"></span>
+    </div>
+    <div class="body">
+      <div class="result-screen">
+        <div class="score-circle" id="score-circle">
+          <div class="score-value" id="score-value">0/10</div>
+          <div class="score-label" id="score-label">Score</div>
+        </div>
+        <div class="result-message" id="result-message"></div>
+        <div class="result-detail" id="result-detail"></div>
+
+        <div class="pdf-info">
+          <strong>⚠ Attention</strong>
+          Vous pouvez générer votre attestation au format PDF <u>une seule fois</u>. Après téléchargement, vous pourrez refaire le quiz, mais aucun nouveau PDF ne pourra être généré.
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="btn-pdf" onclick="generatePDF()">📄 Télécharger mon attestation PDF</button>
+          <button class="btn-secondary" id="btn-restart" onclick="restartQuiz()">↻ Refaire le quiz</button>
+        </div>
+
+        <div class="note" id="note-after-pdf" style="display:none;">
+          ✓ Votre PDF a été téléchargé. Vous pouvez refaire le quiz si vous le souhaitez, mais le bouton de génération PDF est désormais désactivé pour cette session.
+        </div>
+
+        <div id="detailed-results" style="margin-top:30px; text-align:left;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   DONNÉES DU QUIZ
+   ════════════════════════════════════════════════════════════ */
+const QUESTIONS = [
+  {
+    txt: "La mise en demeure peut résulter, si le contrat le prévoit, de la seule échéance du terme, sans qu'aucun acte d'interpellation supplémentaire ne soit nécessaire.",
+    correct: true,
+    explanation: "Vrai. L'article 1344 du Code civil prévoit expressément trois modalités de mise en demeure, dont la seule échéance du terme dès lors qu'une clause contractuelle le stipule (terme extinctif/déchéance automatique)."
+  },
+  {
+    txt: "Seule une sommation par commissaire de justice peut valablement constituer une mise en demeure.",
+    correct: false,
+    explanation: "Faux. L'article 1344 prévoit la sommation, mais aussi tout acte portant interpellation suffisante (LRAR, voire email avec preuve de réception). En pratique, la LRAR est la modalité la plus fréquente."
+  },
+  {
+    txt: "Les intérêts moratoires courent automatiquement à compter de la date d'échéance de la dette, indépendamment de toute mise en demeure.",
+    correct: false,
+    explanation: "Faux. Pour les obligations de somme d'argent, les intérêts moratoires ne courent de plein droit qu'à compter de la mise en demeure (art. 1231-6 C. civ.), sauf disposition contractuelle ou légale contraire."
+  },
+  {
+    txt: "Une mise en demeure adressée par LRAR est réputée reçue à la date de première présentation, même si le destinataire ne va pas la retirer au bureau de poste.",
+    correct: true,
+    explanation: "Vrai. C'est la solution constante de la jurisprudence, désormais consacrée à l'article 1369 du Code civil. C'est pourquoi il faut impérativement conserver la preuve d'envoi ET l'avis de réception."
+  },
+  {
+    txt: "La mise en demeure transfère au débiteur les risques de perte ou de détérioration de la chose due.",
+    correct: true,
+    explanation: "Vrai. L'article 1344-2 du Code civil prévoit que le débiteur mis en demeure supporte les risques de la chose, alors même qu'avant la mise en demeure ces risques pesaient sur le créancier (res perit debitori après mise en demeure)."
+  },
+  {
+    txt: "La mise en demeure constitue un préalable facultatif à toute action en dommages et intérêts pour inexécution.",
+    correct: false,
+    explanation: "Faux. Elle constitue au contraire un préalable nécessaire à l'action en responsabilité contractuelle pour inexécution (art. 1231 C. civ.), sauf si l'inexécution est définitive."
+  },
+  {
+    txt: "Le taux légal des intérêts moratoires est majoré de 5 points deux mois après la signification d'une décision de justice rendue exécutoire.",
+    correct: true,
+    explanation: "Vrai. C'est la majoration prévue par l'article L. 313-3 du Code monétaire et financier, destinée à inciter le débiteur condamné à exécuter rapidement la décision."
+  },
+  {
+    txt: "Pour être efficace, une mise en demeure doit obligatoirement laisser au débiteur un délai d'exécution minimum de 30 jours.",
+    correct: false,
+    explanation: "Faux. Aucun délai minimum n'est légalement imposé de manière générale ; le délai doit simplement être raisonnable, généralement 8 à 15 jours en pratique. Certains régimes spéciaux (crédit conso, baux, etc.) prévoient toutefois des délais plus longs."
+  },
+  {
+    txt: "La mise en demeure fait courir le délai de prescription de droit commun de 5 ans prévu à l'article 2224 du Code civil.",
+    correct: true,
+    explanation: "Vrai. La mise en demeure constitue le point de départ du délai de prescription quinquennal de droit commun, ainsi que de certains délais légaux spéciaux."
+  },
+  {
+    txt: "Une mise en demeure est valable même si elle ne mentionne ni le montant exact de la créance ni les pénalités contractuelles applicables.",
+    correct: false,
+    explanation: "Faux. Pour être efficace, la mise en demeure doit notamment mentionner précisément le montant exact de la créance (principal, intérêts, pénalités contractuelles), faute de quoi son caractère d'interpellation suffisante peut être contesté."
+  }
+];
+
+/* ════════════════════════════════════════════════════════════
+   STATE
+   ════════════════════════════════════════════════════════════ */
+const state = {
+  nom: "",
+  prenom: "",
+  answers: {},      // { idx: true/false }
+  validated: false,
+  score: 0,
+  pdfGenerated: false,
+  dateQuiz: null
+};
+
+/* ════════════════════════════════════════════════════════════
+   IDENTITÉ
+   ════════════════════════════════════════════════════════════ */
+document.getElementById("nom").addEventListener("input", checkIdentity);
+document.getElementById("prenom").addEventListener("input", checkIdentity);
+
+function checkIdentity() {
+  const nom = document.getElementById("nom").value.trim();
+  const prenom = document.getElementById("prenom").value.trim();
+  document.getElementById("btn-start").disabled = !(nom.length > 0 && prenom.length > 0);
+}
+
+function startQuiz() {
+  state.nom = document.getElementById("nom").value.trim().toUpperCase();
+  state.prenom = document.getElementById("prenom").value.trim();
+  state.prenom = state.prenom.charAt(0).toUpperCase() + state.prenom.slice(1).toLowerCase();
+  state.dateQuiz = new Date();
+
+  const fullName = state.prenom + " " + state.nom;
+  document.getElementById("stagiaire-name").textContent = fullName;
+  document.getElementById("stagiaire-name-2").textContent = fullName;
+
+  const dateStr = state.dateQuiz.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+  document.getElementById("date-quiz").textContent = dateStr;
+  document.getElementById("date-quiz-2").textContent = dateStr;
+
+  document.getElementById("screen-identity").style.display = "none";
+  document.getElementById("screen-quiz").style.display = "block";
+
+  renderQuestions();
+}
+
+/* ════════════════════════════════════════════════════════════
+   QUESTIONS
+   ════════════════════════════════════════════════════════════ */
+function renderQuestions() {
+  const container = document.getElementById("questions-container");
+  let html = "";
+  QUESTIONS.forEach((q, idx) => {
+    html += `
+      <div class="question-card" id="q-card-${idx}">
+        <div>
+          <span class="question-number">${idx + 1}</span>
+          <span class="question-text">${q.txt}</span>
+        </div>
+        <div class="vf-buttons">
+          <button class="vf-btn" data-idx="${idx}" data-val="vrai" onclick="selectAnswer(${idx}, true)">Vrai</button>
+          <button class="vf-btn" data-idx="${idx}" data-val="faux" onclick="selectAnswer(${idx}, false)">Faux</button>
+        </div>
+        <div class="feedback" id="fb-${idx}"></div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+  updateProgress();
+}
+
+function selectAnswer(idx, value) {
+  if (state.validated) return;
+  state.answers[idx] = value;
+
+  document.querySelectorAll(`.vf-btn[data-idx="${idx}"]`).forEach(b => {
+    b.classList.remove("selected", "vrai", "faux");
+  });
+  const cls = value ? "vrai" : "faux";
+  document.querySelector(`.vf-btn[data-idx="${idx}"][data-val="${cls}"]`).classList.add("selected", cls);
+
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = Object.keys(state.answers).length;
+  const total = QUESTIONS.length;
+  const pct = (count / total) * 100;
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-text").textContent = `${count} / ${total} question${count > 1 ? "s" : ""} répondue${count > 1 ? "s" : ""}`;
+  document.getElementById("btn-validate").disabled = (count !== total);
+}
+
+/* ════════════════════════════════════════════════════════════
+   VALIDATION
+   ════════════════════════════════════════════════════════════ */
+function validateQuiz() {
+  if (state.validated) return;
+  state.validated = true;
+  let score = 0;
+
+  QUESTIONS.forEach((q, idx) => {
+    const userAns = state.answers[idx];
+    const isCorrect = userAns === q.correct;
+    if (isCorrect) score++;
+
+    // marquage visuel
+    document.querySelectorAll(`.vf-btn[data-idx="${idx}"]`).forEach(b => {
+      b.disabled = true;
+      b.classList.remove("selected", "vrai", "faux");
+      const btnVal = b.dataset.val === "vrai";
+      if (btnVal === q.correct) {
+        b.classList.add("correct");
+      } else if (btnVal === userAns && !isCorrect) {
+        b.classList.add("wrong");
+      }
+    });
+
+    // feedback
+    const fb = document.getElementById(`fb-${idx}`);
+    fb.classList.add("show", isCorrect ? "ok" : "ko");
+    fb.innerHTML = `<strong>${isCorrect ? "✓ Bonne réponse" : "✗ Mauvaise réponse"}</strong>${q.explanation}`;
+
+    document.getElementById(`q-card-${idx}`).classList.add("locked");
+  });
+
+  state.score = score;
+  showResults();
+}
+
+function showResults() {
+  document.getElementById("screen-quiz").style.display = "none";
+  document.getElementById("screen-result").style.display = "block";
+
+  const score = state.score;
+  const total = QUESTIONS.length;
+  const pct = (score / total) * 100;
+
+  document.getElementById("score-value").textContent = `${score}/${total}`;
+
+  const circle = document.getElementById("score-circle");
+  const msg = document.getElementById("result-message");
+  const detail = document.getElementById("result-detail");
+
+  circle.className = "score-circle";
+  if (pct >= 90) {
+    circle.classList.add("excellent");
+    msg.textContent = "Excellent !";
+    detail.textContent = "Vous maîtrisez parfaitement le régime juridique de la mise en demeure.";
+  } else if (pct >= 70) {
+    circle.classList.add("good");
+    msg.textContent = "Bon résultat";
+    detail.textContent = "Bonne maîtrise globale, quelques points à consolider en revoyant les réponses détaillées.";
+  } else if (pct >= 50) {
+    circle.classList.add("average");
+    msg.textContent = "Résultat moyen";
+    detail.textContent = "Acquis partiels. Une révision du chapitre est recommandée avant d'aborder la suite.";
+  } else {
+    circle.classList.add("poor");
+    msg.textContent = "Insuffisant";
+    detail.textContent = "Reprenez le cours sur la mise en demeure puis refaites l'exercice.";
+  }
+
+  // résultats détaillés
+  let dHtml = '<h3 style="font-size:15px;color:#1e3c72;margin-bottom:14px;">Détail de vos réponses</h3>';
+  QUESTIONS.forEach((q, idx) => {
+    const ok = state.answers[idx] === q.correct;
+    const icon = ok ? "✓" : "✗";
+    const color = ok ? "#28a745" : "#dc3545";
+    dHtml += `
+      <div style="margin-bottom:12px;padding:10px 14px;border-left:4px solid ${color};background:#fafbfc;border-radius:4px;">
+        <div style="font-size:13px;font-weight:600;color:${color};margin-bottom:4px;">
+          ${icon} Q${idx + 1} — ${q.correct ? "VRAI" : "FAUX"}
+        </div>
+        <div style="font-size:12px;color:#555;line-height:1.5;">${q.txt}</div>
+      </div>
+    `;
+  });
+  document.getElementById("detailed-results").innerHTML = dHtml;
+}
+
+/* ════════════════════════════════════════════════════════════
+   GÉNÉRATION PDF
+   ════════════════════════════════════════════════════════════ */
+function generatePDF() {
+  if (state.pdfGenerated) return;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 18;
+  let y = 0;
+
+  // ── Bandeau d'en-tête bleu ───────────────────────────
+  doc.setFillColor(30, 60, 114);
+  doc.rect(0, 0, pageW, 38, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text("MODULE RECOUVREMENT", margin, 14);
+  doc.setFontSize(18);
+  doc.text("Attestation de quiz — La mise en demeure", margin, 24);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text("Évaluation Vrai / Faux — 10 questions", margin, 32);
+
+  y = 50;
+
+  // ── Bloc identité ────────────────────────────────────
+  doc.setFillColor(240, 244, 249);
+  doc.rect(margin, y, pageW - 2 * margin, 26, "F");
+  doc.setTextColor(30, 60, 114);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Stagiaire", margin + 4, y + 7);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(40, 40, 40);
+  doc.setFontSize(12);
+  doc.text(`${state.prenom} ${state.nom}`, margin + 4, y + 15);
+  doc.setFontSize(9);
+  doc.setTextColor(100, 100, 100);
+  const dateStr = state.dateQuiz.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+  const timeStr = state.dateQuiz.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  doc.text(`Quiz réalisé le ${dateStr} à ${timeStr}`, margin + 4, y + 22);
+
+  y += 36;
+
+  // ── Bloc score ───────────────────────────────────────
+  const score = state.score;
+  const total = QUESTIONS.length;
+  const pct = Math.round((score / total) * 100);
+
+  let scoreColor = [220, 53, 69];
+  let scoreLabel = "Insuffisant";
+  if (pct >= 90) { scoreColor = [40, 167, 69]; scoreLabel = "Excellent"; }
+  else if (pct >= 70) { scoreColor = [30, 60, 114]; scoreLabel = "Bon résultat"; }
+  else if (pct >= 50) { scoreColor = [243, 156, 18]; scoreLabel = "Moyen"; }
+
+  doc.setFillColor(...scoreColor);
+  doc.rect(margin, y, pageW - 2 * margin, 28, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.text(`${score} / ${total}`, margin + 6, y + 13);
+  doc.setFontSize(11);
+  doc.text(`(${pct}%)`, margin + 6, y + 22);
+  doc.setFontSize(13);
+  doc.text(scoreLabel, pageW - margin - 6, y + 17, { align: "right" });
+
+  y += 38;
+
+  // ── Détail des réponses ──────────────────────────────
+  doc.setTextColor(30, 60, 114);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("Détail des réponses", margin, y);
+  y += 6;
+  doc.setDrawColor(30, 60, 114);
+  doc.setLineWidth(0.4);
+  doc.line(margin, y, pageW - margin, y);
+  y += 6;
+
+  QUESTIONS.forEach((q, idx) => {
+    const userAns = state.answers[idx];
+    const ok = userAns === q.correct;
+
+    // estimation hauteur
+    const txtLines = doc.splitTextToSize(q.txt, pageW - 2 * margin - 8);
+    const explLines = doc.splitTextToSize(q.explanation, pageW - 2 * margin - 12);
+    const blockH = 8 + txtLines.length * 4 + 4 + explLines.length * 4 + 8;
+
+    if (y + blockH > pageH - 20) {
+      doc.addPage();
+      y = margin;
+    }
+
+    // barre couleur
+    doc.setFillColor(ok ? 40 : 220, ok ? 167 : 53, ok ? 69 : 69);
+    doc.rect(margin, y, 2, blockH - 4, "F");
+
+    // entête
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(ok ? 21 : 114, ok ? 87 : 28, ok ? 36 : 36);
+    const icon = ok ? "[OK]" : "[X]";
+    const goodAns = q.correct ? "VRAI" : "FAUX";
+    const yourAns = userAns ? "VRAI" : "FAUX";
+    doc.text(`${icon} Question ${idx + 1}  —  Bonne réponse : ${goodAns}  —  Votre réponse : ${yourAns}`, margin + 5, y + 5);
+
+    // énoncé
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(60, 60, 60);
+    doc.text(txtLines, margin + 5, y + 11);
+
+    // explication
+    const explY = y + 11 + txtLines.length * 4 + 2;
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(9);
+    doc.setTextColor(90, 90, 90);
+    doc.text(explLines, margin + 5, explY);
+
+    y += blockH;
+  });
+
+  // ── Footer page actuelle ─────────────────────────────
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text(`Page ${i} / ${totalPages}  —  Module Recouvrement — Quiz La mise en demeure`, pageW / 2, pageH - 8, { align: "center" });
+  }
+
+  // nom de fichier
+  const safe = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "_");
+  const dateFile = state.dateQuiz.toISOString().slice(0, 10);
+  const filename = `Quiz_Mise_en_demeure_${safe(state.nom)}_${safe(state.prenom)}_${dateFile}.pdf`;
+
+  doc.save(filename);
+
+  state.pdfGenerated = true;
+  document.getElementById("btn-pdf").disabled = true;
+  document.getElementById("btn-pdf").textContent = "✓ PDF déjà téléchargé";
+  document.getElementById("note-after-pdf").style.display = "block";
+}
+
+/* ════════════════════════════════════════════════════════════
+   REFAIRE LE QUIZ
+   ════════════════════════════════════════════════════════════ */
+function restartQuiz() {
+  // on conserve nom, prénom et pdfGenerated
+  state.answers = {};
+  state.validated = false;
+  state.score = 0;
+  state.dateQuiz = new Date();
+
+  const dateStr = state.dateQuiz.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+  document.getElementById("date-quiz").textContent = dateStr;
+  document.getElementById("date-quiz-2").textContent = dateStr;
+
+  document.getElementById("screen-result").style.display = "none";
+  document.getElementById("screen-quiz").style.display = "block";
+
+  renderQuestions();
+}
+</script>
+
+</body>
+</html>
